@@ -1,0 +1,13 @@
+[package]
+name = "exact"
+description = "Solves small boards with chance, and endgames on the big one"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+banqi = { path = "../banqi" }
+
+[lints]
+workspace = true

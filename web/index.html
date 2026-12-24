@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>darkhorse</title>
+<meta name="description" content="Play Chinese dark chess against a program, and see after every game how much of it was luck and how much was mistakes.">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main>
+    <header>
+        <h1>darkhorse</h1>
+        <p>Chinese dark chess. All pieces start face down. How much of a win is luck?</p>
+    </header>
+    <div id="table">
+        <div id="board" role="group" aria-label="Board"></div>
+        <p id="wait" hidden role="status"><span></span><progress max="1" value="0"></progress></p>
+    </div>
+    <p id="say" role="status"></p>
+    <section id="pieces" aria-label="Pieces, from the strongest to the weakest"></section>
+    <p id="key">Rank, and how many are still face down: red + black</p>
+</main>
+<aside>
+    <section id="controls">
+        <div class="pair" role="group" aria-label="Board size">
+            <button type="button" id="big" aria-pressed="true">Big board<small>against what it has learned</small></button>
+            <button type="button" id="small" aria-pressed="false">Small board<small>against perfect play</small></button>
+        </div>
+        <label id="strength">It looks at <select id="level">
+            <option value="1">one move ahead</option>
+            <option value="3000" selected>3,000 positions a move</option>
+            <option value="60000">60,000 positions a move</option>
+        </select></label>
+        <div class="row">
+            <button type="button" id="new" class="main">New game</button>
+            <button type="button" id="hint">Hint</button>
+            <button type="button" id="auto" aria-pressed="false">Play for me</button>
+        </div>
+    </section>
+    <section id="score">
+        <h2>Who is winning</h2>
+        <div id="meter" role="img"><span id="mine"></span><span id="its"></span></div>
+        <svg id="curve" viewBox="0 0 340 110" role="img" aria-label="Your points after each turn"></svg>
+        <p id="tip"></p>
+    </section>
+    <section id="why">
+        <h2>What decided it</h2>
+        <table><tbody id="ledger"></tbody></table>
+        <p id="note"></p>
+    </section>
+    <section id="past">
+        <h2>Turns</h2>
+        <button type="button" id="back" hidden>Back to the game</button>
+        <ol id="turns" tabindex="0" aria-label="Turns so far"></ol>
+    </section>
+    <details>
+        <summary>Rules</summary>
+        <ul>
+            <li>On your turn, turn over a piece, step to an empty square next to one of yours, or capture.</li>
+            <li>The first piece that is turned over decides colours: whoever turned it over plays that colour.</li>
+            <li>A piece captures a neighbour of the same or a lower rank. Two exceptions: the soldier captures the general, and the general cannot capture soldiers.</li>
+            <li>The cannon captures only by jumping over exactly one piece in a straight line, and then it takes anything that is face up.</li>
+            <li>If you cannot move, you lose. After 40 turns without a capture or a flip, it is a draw.</li>
+        </ul>
+    </details>
+</aside>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

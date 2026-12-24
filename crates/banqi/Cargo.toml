@@ -1,0 +1,10 @@
+[package]
+name = "banqi"
+description = "The rules of Chinese dark chess"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
