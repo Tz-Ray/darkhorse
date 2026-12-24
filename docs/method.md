@@ -53,8 +53,12 @@ face down”) it adds one row of 64 numbers. Both sums go through a layer of 32 
 few of these facts, so the sums are updated and not computed again. The idea comes from shogi and chess programs, where it is called NNUE.
 
 It learns from its own games only, as TD-Gammon did for backgammon: play, then move the guess for each position towards what a turn later looked
-like and how the game ended. No human games and no rules of thumb are in it. Half of the training games begin in a random position with few
-pieces, because beginners almost always end in a draw from the usual start and learn little from it.
+like and how the game ended. No human games and no rules of thumb are in it. 
+
+**One idea that did not work.** Games between beginners mostly end as draws, and a draw teaches little. So half of the training games begin in a
+random position with few pieces, where somebody soon wins. It did not help. On the small board, where the truth is known, 15.6 % of the moves were
+not the best ones, against 12.6 % with usual beginnings only. On the big board there was no gain after 20 rounds: −0.036 ± 0.019 a game. That is one
+network of each kind, so it may be chance, but nothing speaks for the idea. The network here was taught with it.
 
 The slopes are written by hand in Rust. `train/check.py` computes guesses and slopes for the same positions with PyTorch and compares them.
 

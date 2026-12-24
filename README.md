@@ -1,5 +1,7 @@
 # darkhorse
 
+**[Play it in the browser](https://tz-ray.github.io/darkhorse/)**
+
 Chinese dark chess, and a question: when you win, how much of it was luck?
 
 In Banqi (暗棋) all 32 pieces lie face down on half a xiangqi board, shuffled. On your turn you turn one over, step, or capture.
