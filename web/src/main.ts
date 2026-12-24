@@ -119,8 +119,9 @@ async function play(): Promise<void> {
     $('wait').hidden = !g.exact || solved;
     show();
     for (;;) {
-        const looking = g.judge.look(g.p);
-        const moves = Array.from(await g.ask(Ask.moves, g.p));
+        // The moves first: whoever plays need not wait for the judge.
+        const [asked, looking] = [g.ask(Ask.moves, g.p), g.judge.look(g.p)];
+        const moves = Array.from(await asked);
         if (game !== g) return;
         const all: Move[] = moves.flatMap((from, i) => (i % 2 ? [] : [{ from, to: moves[i + 1]! }]));
         const begun = performance.now();
