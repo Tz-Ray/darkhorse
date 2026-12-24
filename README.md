@@ -40,10 +40,11 @@ Endgames on the big board, everything face up, up to four pieces (85,584,800 pos
 - With two equal pieces the same rule decides who gets whom, so they never draw.
 - The longest win takes 121 turns, with an advisor and a cannon against a general and a cannon.
 
-The network in `nets/4x8.net` has played 240,000 games against itself:
+The network in `nets/4x8.net` has played 800,000 games against itself:
 
 - Against one that has learned nothing, both looking one move ahead, it won 396 of 400 games, drew 4 and lost none.
-- Looking at 3,000 positions for each move beats the same network looking one move ahead: 94 won, 5 drawn, 1 lost.
+- Looking at 3,000 positions for each move beats the same network looking one move ahead: 88 won, 10 drawn, 2 lost.
+- Against itself after 240,000 games, both looking one move ahead, it won 620 of 1,000 games, drew 140 and lost 240. So it was still learning.
 - How far that is from perfect play on the big board, nobody knows. On the 2×4 board it can be measured: networks taught in the same way there
   pick a move that is not the best one in about 13 of 100 turns when they look only one move ahead. That costs about 2 points of 100 a turn.
 
