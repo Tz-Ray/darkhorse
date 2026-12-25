@@ -42,13 +42,18 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --release -- --deny warnings
       - run: cargo test --workspace --release
+      - name: The same tests, which stop here at every sum that overflows
+        run: cargo test --workspace
       - name: Does a plain solver in Python find the same values?
         run: |
           cargo build --release
-          for game in "2x2 KPkp" "2x3 KPkp" "1x4 KCkp"; do
+          for game in "2x2 KPkp" "2x3 KPkp" "1x4 KCkp" "1x5 KPPkp" "2x3 PPkpp"; do
             read -r board pieces <<<"$game"
-            target/release/darkhorse solve --board "$board" --pieces "$pieces"
-            python3 tools/check_small.py "$board" "$pieces"
+            # The values stand between two lines before and one after them.
+            ours=$(target/release/darkhorse solve --board "$board" --pieces "$pieces" | sed '1,2d;$d' | xargs)
+            plain=$(python3 tools/check_small.py "$board" "$pieces")
+            echo "$game: $ours, and in Python $plain"
+            test "$ours" = "$plain"
           done
       - name: Does PyTorch find the same guesses and slopes?
         run: uv run --project train --locked python train/check.py

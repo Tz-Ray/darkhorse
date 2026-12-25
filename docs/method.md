@@ -67,7 +67,7 @@ The slopes are written by hand in Rust. `train/check.py` computes guesses and sl
 
 For my moves the best counts, for theirs the worst, and for a flip the mean over everything that can turn up. Lines that cannot change the answer are
 left out, with alpha and beta for moves and with Ballard's *-minimax (1983) for chance. A test compares it with the plain sum over everything.
-On the page, solved endgames with up to three pieces answer instead of the network.
+On the page, solved endgames with up to three pieces answer instead of the network, and those with four if the position it is asked about has four.
 
 ## Luck and mistakes
 

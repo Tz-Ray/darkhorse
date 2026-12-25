@@ -33,12 +33,12 @@ same pieces.
 So on these boards beginning helps, but on the small one by almost nothing: 50.08 points of 100. Where you begin matters more. On 2×4 a flip in
 a corner is worth −347/2880, about 6 points less than one in the middle.
 
-Endgames on the big board, everything face up, up to four pieces (85,584,800 positions in 75 tables that stand for 882 sets of pieces):
+Endgames on the big board, everything face up. With four pieces there are 85,584,800 positions, in 75 tables that stand for 882 sets of pieces:
 
 - One piece hunts a weaker one: count the steps between them. If the number is odd and it is the hunter's turn, or even and it is the other
   one's turn, the hunter always gets it. Otherwise it never does. (The hunter must not be a cannon: alone, it has nothing to jump over.)
-- With two equal pieces the same rule decides who gets whom, so they never draw.
-- The longest win takes 121 turns, with an advisor and a cannon against a general and a cannon.
+- With two equal pieces the same rule decides who gets whom, so they never draw. Two cannons always do.
+- The longest win takes 121 turns, for example with a general and a cannon against an advisor and a cannon.
 
 The network in `nets/4x8.net` has played 800,000 games against itself:
 
@@ -52,7 +52,7 @@ How it all works, how it was checked and what it cannot do: [docs/method.md](doc
 
 ## Try it
 
-You need Rust, and Node for the page.
+You need Rust 1.97 or newer, and Node 24 or newer for the page.
 
 ```sh
 cargo run --release -- solve --board 2x4 --pieces KGCP     # solve a small game
