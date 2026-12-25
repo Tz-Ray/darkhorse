@@ -57,8 +57,9 @@ It learns from its own games only, as TD-Gammon did for backgammon: play, then m
 like and how the game ended. No human games and no rules of thumb are in it. 
 
 **One idea that did not work.** Games between beginners mostly end as draws, and a draw teaches little. So half of the training games begin in a
-random position with few pieces, where somebody soon wins. It did not help. On the small board, where the truth is known, 15.6 % of the moves were
-not the best ones, against 12.6 % with usual beginnings only. On the big board there was no gain after 20 rounds: −0.036 ± 0.019 a game. That is one
+random position with few pieces, where somebody soon wins. It did not help. On the small board, where the truth is known, 15.43 % of the moves were
+not the best ones after 400,000 games, against 12.65 % with usual beginnings only (both with `--generations 200 --trust 0.5`, and with `--strange 0`
+for the usual ones). On the big board there was no gain after 40,000 games: −0.036 ± 0.019 a game, over 2,000 games between the two. That is one
 network of each kind, so it may be chance, but nothing speaks for the idea. The network here was taught with it.
 
 The slopes are written by hand in Rust. `train/check.py` computes guesses and slopes for the same positions with PyTorch and compares them.
