@@ -67,7 +67,7 @@ pub struct Report {
 }
 
 /// Parts of a batch. As many as there are threads would be enough, but then the result would depend on that.
-const PARTS: usize = 8;
+pub const PARTS: usize = 8;
 
 /// Adam: steps that are as large as the slope is steady
 struct Steps {

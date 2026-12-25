@@ -6,7 +6,7 @@ mod judge;
 use banqi::{PIECES, Position, Shape};
 use exact::small::{Solver, factorial};
 use mind::Dice;
-use mind::learn::{Course, duels, learn, spread};
+use mind::learn::{Course, PARTS, duels, learn, spread};
 use mind::net::Net;
 use mind::school::{Lesson, Plan, Player, play};
 use std::io::Write;
@@ -48,6 +48,12 @@ impl Options {
                 None => options.words.push(word),
             }
         }
+        let command = options.words.first().ok_or(HELP)?;
+        for (name, _) in &options.named {
+            if !takes(command, name) {
+                return Err(format!("--{name}: `{command}` has no such option").into());
+            }
+        }
         Ok(options)
     }
 
@@ -56,6 +62,12 @@ impl Options {
             Some((_, value)) => value.parse().map_err(|_| format!("--{name} {value}: that is not possible").into()),
             None => Ok(otherwise),
         }
+    }
+
+    /// The same for a number that makes no sense below `least`
+    fn at_least<T: std::str::FromStr + PartialOrd + std::fmt::Display>(&self, least: T, name: &str, otherwise: T) -> Result<T, Problem> {
+        let value = self.get(name, otherwise)?;
+        if value < least { Err(format!("--{name} {value}: it has to be at least {least}").into()) } else { Ok(value) }
     }
 
     fn shape(&self) -> Result<Shape, Problem> {
@@ -76,6 +88,8 @@ impl Options {
         }
         if left[7..].iter().all(|n| *n == 0) {
             left.copy_within(..7, 7);
+        } else if left[..7].iter().all(|n| *n == 0) {
+            left.copy_within(7.., 0);
         }
         let count: u8 = left.iter().sum();
         if count == 0 || count > shape.squares() || left.iter().any(|n| *n > 5) {
@@ -84,8 +98,17 @@ impl Options {
         Ok(Position::new(left))
     }
 
-    fn net(&self, at: usize, shape: &Shape) -> Result<Net, Problem> {
-        let name = self.words.get(at).ok_or(HELP)?;
+    /// A board and pieces that can be solved in a reasonable time
+    fn small(&self) -> Result<(Shape, Position), Problem> {
+        let shape = self.shape()?;
+        let start = self.start(&shape)?;
+        if start.hidden.count_ones() > 11 {
+            return Err("more than 11 pieces are too many to solve".into());
+        }
+        Ok((shape, start))
+    }
+
+    fn net(&self, name: &str, shape: &Shape) -> Result<Net, Problem> {
         let net = match name.strip_prefix("random:") {
             Some(seed) => Net::random(shape.squares().into(), seed.parse()?),
             None => Net::read(&std::fs::read(name).map_err(|e| format!("{name}: {e}"))?)?,
@@ -95,6 +118,14 @@ impl Options {
         }
         Ok(net)
     }
+}
+
+/// Whether the help text names an option, for this command or for all of them. If it does not know the command, there is more to say than that.
+fn takes(command: &str, option: &str) -> bool {
+    let (commands, all) = HELP.split_once("\n\n").expect("there are two parts");
+    let own = commands.split("darkhorse ").find(|text| text.split_whitespace().next() == Some(command));
+    let names = |text: &str| text.split(|c: char| c != '-' && !c.is_alphanumeric()).any(|word| word.strip_prefix("--") == Some(option));
+    own.is_none_or(names) || names(all)
 }
 
 /// As a fraction in lowest terms
@@ -108,12 +139,8 @@ fn fraction(above: i32, below: i32) -> String {
 }
 
 fn solve(o: &Options) -> Result<(), Problem> {
-    let shape = o.shape()?;
-    let start = o.start(&shape)?;
+    let (shape, start) = o.small()?;
     let count = start.hidden.count_ones();
-    if count > 11 {
-        return Err("more than 11 pieces are too many to solve".into());
-    }
     let columns = shape.columns.into();
     let mut solver = Solver::new(shape, o.get("threads", 4)?);
     let whole = factorial(count);
@@ -130,9 +157,9 @@ fn solve(o: &Options) -> Result<(), Problem> {
 
 fn games(o: &Options) -> Result<(), Problem> {
     let shape = o.shape()?;
-    let (start, net) = (o.start(&shape)?, o.net(1, &shape)?);
+    let (start, net) = (o.start(&shape)?, o.net(&o.words[1], &shape)?);
     let plan = Plan { heat: o.get("heat", 0.05)?, strange: o.get("strange", 0.0)?, trust: o.get("trust", 0.8)? };
-    let (count, seed, threads) = (o.get("count", 1000)?, o.get("seed", 1)?, o.get("threads", 4)?);
+    let (count, seed, threads) = (o.at_least(1, "count", 1000)?, o.get("seed", 1)?, o.get("threads", 4)?);
     let out: String = o.get("out", String::new())?;
     let all = spread(count, threads, |i| {
         let mut lessons: Vec<Lesson> = Vec::new();
@@ -150,14 +177,12 @@ fn games(o: &Options) -> Result<(), Problem> {
 fn lessons(o: &Options) -> Result<(), Problem> {
     let shape = o.shape()?;
     let start = o.start(&shape)?;
-    let folder = std::path::Path::new(o.words.get(1).ok_or(HELP)?);
-    std::fs::create_dir_all(folder)?;
     let course = Course {
         generations: o.get("generations", 400)?,
         games: o.get("games", 2000)?,
-        keep: o.get("keep", 20)?,
+        keep: o.at_least(1, "keep", 20)?,
         repeat: o.get("repeat", 4.0)?,
-        batch: o.get("batch", 4096)?,
+        batch: o.at_least(PARTS, "batch", 4096)?,
         rate: o.get("rate", 2e-3)?,
         heat: [o.get("heat", 0.1)?, o.get("cold", 0.03)?],
         strange: o.get("strange", 0.5)?,
@@ -165,8 +190,9 @@ fn lessons(o: &Options) -> Result<(), Problem> {
         threads: o.get("threads", 4)?,
         seed: o.get("seed", 1)?,
     };
-    let from: String = o.get("from", String::new())?;
-    let mut net = if from.is_empty() { Net::random(shape.squares().into(), course.seed) } else { Net::read(&std::fs::read(from)?)? };
+    let mut net = o.net(&o.get("from", format!("random:{}", course.seed))?, &shape)?;
+    let folder = std::path::Path::new(&o.words[1]);
+    std::fs::create_dir_all(folder)?;
     let mut log = std::fs::File::create(folder.join("log.txt"))?;
     writeln!(log, "{course:?}\ngeneration positions  error   against the one before")?;
     let mut before = net.clone();
@@ -190,8 +216,8 @@ fn lessons(o: &Options) -> Result<(), Problem> {
 
 fn match_up(o: &Options) -> Result<(), Problem> {
     let shape = o.shape()?;
-    let (start, one, two) = (o.start(&shape)?, o.net(1, &shape)?, o.net(2, &shape)?);
-    let (count, seed, threads) = (o.get("count", 1000)?, o.get("seed", 1)?, o.get("threads", 4)?);
+    let (start, one, two) = (o.start(&shape)?, o.net(&o.words[1], &shape)?, o.net(&o.words[2], &shape)?);
+    let (count, seed, threads) = (o.at_least(1, "count", 1000)?, o.get("seed", 1)?, o.get("threads", 4)?);
     let one = Player { net: &one, look: o.get("look", 0)? };
     let two = Player { net: &two, look: o.get("look2", 0)? };
     let results = duels(&one, &two, &shape, &start, count, seed, threads);
@@ -205,13 +231,13 @@ fn match_up(o: &Options) -> Result<(), Problem> {
 
 fn run() -> Result<(), Problem> {
     let o = Options::read()?;
-    match o.words.first().map(String::as_str) {
-        Some("solve") => solve(&o),
-        Some("learn") => lessons(&o),
-        Some("games") => games(&o),
-        Some("duel") => match_up(&o),
-        Some("judge") => judge::judge(&o),
-        Some("endgames") => endings::endings(&o),
+    match o.words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["solve"] => solve(&o),
+        ["learn", _] => lessons(&o),
+        ["games", _] => games(&o),
+        ["duel", _, _] => match_up(&o),
+        ["judge", _] => judge::judge(&o),
+        ["endgames"] => endings::endings(&o),
         _ => Err(HELP.into()),
     }
 }

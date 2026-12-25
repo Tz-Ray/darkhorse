@@ -7,9 +7,9 @@ use mind::Dice;
 use mind::look;
 
 pub fn judge(o: &Options) -> Result<(), Problem> {
-    let shape = o.shape()?;
-    let (start, net) = (o.start(&shape)?, o.net(1, &shape)?);
-    let (count, seed): (u64, u64) = (o.get("count", 1000)?, o.get("seed", 1)?);
+    let (shape, start) = o.small()?;
+    let net = o.net(&o.words[1], &shape)?;
+    let (count, seed): (u64, u64) = (o.at_least(1, "count", 1000)?, o.get("seed", 1)?);
     let mut solver = Solver::new(shape.clone(), o.get("threads", 4)?);
     let (mut turns, mut wrong, mut given, mut off, mut results) = (0_u32, 0_u32, 0.0, 0.0, 0.0);
     let mut first = None;

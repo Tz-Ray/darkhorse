@@ -18,6 +18,9 @@ fn picture(p: &Position, shape: &Shape) -> String {
 pub fn endings(o: &Options) -> Result<(), Problem> {
     let tables = Tables::new(o.shape()?);
     let most: u8 = o.get("most", 3)?;
+    if most > tables.shape.squares() {
+        return Err(format!("--most {most}: there are only {} squares", tables.shape.squares()).into());
+    }
     println!("pieces of the table    sets like it    red wins      drawn  black wins    longest win, and where it begins");
     for count in 2..=most {
         let (mut classes, mut sets, mut positions, mut longest) = (0, 0, 0, 0);

@@ -307,6 +307,7 @@ fn merged(pieces: &Pieces) -> Pieces {
 mod tests {
     use super::*;
     use crate::small::Solver;
+    use banqi::{KINDS, Piece, piece};
 
     fn all_positions(shape: &Shape, set: &Pieces, mut f: impl FnMut(&Position)) {
         let ranking = Ranking::new(shape.all, set);
@@ -365,6 +366,50 @@ mod tests {
             });
         }
         assert!(longest > 10, "{longest}");
+    }
+
+    /// What README.md says about endgames on the big board. To count them takes no solving.
+    #[test]
+    fn the_big_board_is_as_the_readme_says() {
+        let shape = Shape::new(4, 8);
+        let mut classes = HashMap::new();
+        for set in sets(4) {
+            classes.insert(Order::of(&set).class, 2 * Ranking::new(shape.all, &merged(&set)).count());
+        }
+        let positions = classes.values().sum::<u64>();
+        let [millions, thousands, ones] = [positions / 1_000_000, positions / 1000 % 1000, positions % 1000];
+        let text =
+            format!("{millions},{thousands:03},{ones:03} positions, in {} tables that stand for {} sets of pieces", classes.len(), sets(4).len());
+        assert!(include_str!("../../../README.md").contains(&text), "{text}");
+
+        let tables = Tables::new(shape.clone());
+        let with = |pieces: &[Piece]| std::array::from_fn(|p| pieces.iter().filter(|q| usize::from(**q) == p).count() as u8);
+        for (hunter, prey) in KINDS.iter().flat_map(|hunter| KINDS.map(|prey| (*hunter, prey))).filter(|(hunter, prey)| beats(*hunter, *prey)) {
+            all_positions(&shape, &with(&[piece(0, hunter), piece(1, prey)]), |p| {
+                let [a, b] = [0, 1].map(|colour| p.army(colour).trailing_zeros());
+                let steps = (a / 8).abs_diff(b / 8) + (a % 8).abs_diff(b % 8);
+                let gets_it = (steps % 2 == 1) == (p.turn == 0);
+                let winner = match tables.end(p) {
+                    End::Win(_) => Some(p.turn),
+                    End::Loss(_) => Some(1 - p.turn),
+                    End::Draw => None,
+                };
+                assert_eq!(winner, if gets_it { Some(0) } else { (hunter == prey).then_some(1) }, "{p:?}");
+            });
+        }
+        let cannons = tables.table(&with(&[piece(0, Kind::Cannon), piece(1, Kind::Cannon)]));
+        assert!((0..cannons.positions()).all(|at| cannons.end(at) == End::Draw));
+
+        let set = with(&[piece(0, Kind::General), piece(0, Kind::Cannon), piece(1, Kind::Advisor), piece(1, Kind::Cannon)]);
+        let table = tables.table(&set);
+        assert_eq!(table.pieces, set);
+        let mut longest = [0; 2];
+        for at in 0..table.positions() {
+            if let End::Win(n) = table.end(at) {
+                longest[at % 2] = n.max(longest[at % 2]);
+            }
+        }
+        assert_eq!(longest, [121, 23], "for the general's side and for the advisor's");
     }
 
     #[test]

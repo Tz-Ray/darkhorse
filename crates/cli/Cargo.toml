@@ -3,6 +3,7 @@ name = "darkhorse"
 description = "Solves small games of Banqi, and plays the big one"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
