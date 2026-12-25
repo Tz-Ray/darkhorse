@@ -250,7 +250,7 @@ impl Solver {
         let mut after = vec![0; best.len()];
         // The ways out: how good or bad, which position, and whether it is good for the one whose turn it is; the greatest at the end
         let ready = |(at, (best, steps)): (usize, (&i32, &u8))| {
-            (*best > 0 || *best < 0 && *best != OPEN && *steps == 0).then_some((best.abs(), at as u32, *best > 0))
+            (*best > 0 || *best < 0 && *best != OPEN && *steps == 0).then(|| (best.abs(), at as u32, *best > 0))
         };
         let mut out: Vec<(i32, u32, bool)> = best.iter().zip(&steps).enumerate().filter_map(ready).collect();
         out.sort_unstable();

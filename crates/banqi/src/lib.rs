@@ -214,7 +214,7 @@ impl Position {
         debug_assert!(!m.is_flip());
         let (from, to) = (usize::from(m.from), usize::from(m.to));
         let (mover, there) = (self.board[from], self.board[to]);
-        self.quiet += 1;
+        self.quiet = self.quiet.saturating_add(1);
         if there != EMPTY {
             self.pieces[usize::from(there)] &= !(1 << to);
             self.quiet = 0;

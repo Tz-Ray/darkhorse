@@ -201,7 +201,7 @@ impl Net {
             if there != EMPTY {
                 take(sum, &self.rows[seen.on(to, there)]);
             }
-            self.wait(sum, &seen, p.quiet, if there == EMPTY { p.quiet + 1 } else { 0 });
+            self.wait(sum, &seen, p.quiet, if there == EMPTY { p.quiet.saturating_add(1) } else { 0 });
         }
         sums
     }
