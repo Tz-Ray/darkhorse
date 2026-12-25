@@ -15,7 +15,7 @@ const HELP: &str = "darkhorse solve
     what each first flip is worth on a small board, exactly
 darkhorse learn FOLDER [--generations N] [--games N] [--keep N] [--repeat X] [--batch N] [--rate X] [--heat X] [--cold X] [--strange X] [--trust X] [--from NET]
     teaches a network by letting it play against itself
-darkhorse games NET --out FILE [--count N] [--heat H] [--trust T]
+darkhorse games NET --out FILE [--count N] [--heat X] [--strange X] [--trust X]
     plays against itself and writes down what can be learned from it
 darkhorse duel NET NET [--count N]
     both begin equally often. --look N and --look2 N: how many positions the first and the second one look at for a move (0: one move ahead)

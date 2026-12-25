@@ -53,6 +53,14 @@ fn a_command_with_too_many_words_gets_the_help_text() {
     }
 }
 
+#[test]
+fn games_can_begin_in_strange_positions() {
+    let file = std::env::temp_dir().join(format!("darkhorse-{}.games", std::process::id()));
+    answer(&format!("games random:1 --board 2x3 --pieces KCP --count 10 --heat 0.1 --strange 0.5 --trust 0.5 --out {}", file.display()));
+    assert!(std::fs::metadata(&file).expect("a file").len() > 0);
+    std::fs::remove_file(file).expect("it can be removed");
+}
+
 /// The first row of the table in README.md, and the corner that is mentioned below it
 #[test]
 fn the_small_board_is_worth_what_the_readme_says() {
