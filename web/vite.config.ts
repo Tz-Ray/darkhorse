@@ -43,7 +43,8 @@ function single(): Plugin {
 }
 
 export default defineConfig({
-    worker: { format: 'es' },
+    // Browsers refuse a worker that is a module when the page is opened as a file.
+    worker: { format: 'iife' },
     base: './',
     build: { target: 'es2023', modulePreload: false, assetsInlineLimit: 1e6 },
     plugins: [data(), single()],

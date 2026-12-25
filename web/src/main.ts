@@ -3,7 +3,7 @@ import netText from 'virtual:net';
 import { Ask } from './engine.ts';
 import {
     BIG, type Board, EMPTY, GLYPHS, HIDDEN, KINDS, LIMIT, type Ledger, type Move, type Position, SMALL, type Turn,
-    colour, draw, fraction, hidden, ledger, left, luck, mistake, nameOf, place, points, quiet, same, start, turnOf,
+    colour, draw, fraction, hidden, ledger, left, luck, mistake, nameOf, place, points, quiet, same, shares, start, turnOf,
 } from './game.ts';
 import { type Asker, type Judge, type View, opinion, truth } from './judge.ts';
 import Mind from './worker.ts?worker&inline';
@@ -139,7 +139,8 @@ async function play(): Promise<void> {
             return;
         }
         g.view = view;
-        if (!g.exact || g.turns.length) g.now = sign * view.worth;
+        g.now = sign * view.worth;
+        go_on();
         show();
         let move: Move;
         if (picking) {
@@ -186,11 +187,18 @@ function pick(all: Move[]): Promise<Move> {
             targets = [];
             done(move);
         };
+        // The page says "Your turn" already, so the squares have to be open, unless the small game is still being solved.
+        if ($('wait').hidden) draw_board();
     });
 }
 
+/** "Play for me" chooses as soon as the game waits for my move and the judge has found the best one. */
+function go_on(): void {
+    if (auto && choose && game.view) choose(game.view.best);
+}
+
 function click(square: number): void {
-    if (past !== undefined || !choose) return;
+    if (past !== undefined || !choose || cells[square]!.getAttribute('aria-disabled') === 'true') return;
     const flip = targets.find((m) => m.from === square && m.to === square);
     const go = targets.find((m) => m.from === held && m.to === square);
     if (go && held !== undefined) return choose(go);
@@ -313,7 +321,8 @@ function draw_board(): void {
         const target = held !== undefined && open.some((m) => m.from === held && m.to === s && m.from !== m.to);
         cell.classList.toggle('target', target);
         cell.classList.toggle('taken', target && p[s] !== EMPTY);
-        cell.disabled = !target && !open.some((m) => m.from === s);
+        // Not `disabled`: the keyboard would lose its place on the board after every move.
+        cell.setAttribute('aria-disabled', `${!target && !open.some((m) => m.from === s)}`);
         const what = p[s] === EMPTY ? 'empty' : p[s] === HIDDEN ? 'face down' : nameOf(p[s]!);
         cell.setAttribute('aria-label', `${place(s, g.board)}, ${what}${target ? ', go here' : ''}`);
     });
@@ -368,13 +377,14 @@ function show(): void {
     draw_board();
     $('say').textContent = $('wait').hidden || !g.exact ? sentence(g) : '';
     const now = points(g.now);
+    const [you, it] = shares(now);
     $('mine').hidden = now < 0.5;
     $('its').hidden = now > 99.5;
     $('mine').style.flexBasis = `${now}%`;
     $('its').style.flexBasis = `${100 - now}%`;
-    $('mine').textContent = now >= 15 ? `You ${now.toFixed(0)}` : '';
-    $('its').textContent = now <= 85 ? `It ${(100 - now).toFixed(0)}` : '';
-    $('meter').setAttribute('aria-label', `You ${now.toFixed(0)} points, it ${(100 - now).toFixed(0)}`);
+    $('mine').textContent = now >= 15 ? `You ${you}` : '';
+    $('its').textContent = now <= 85 ? `It ${it}` : '';
+    $('meter').setAttribute('aria-label', `You ${you} points, it ${it}`);
     curve(g);
     reasons(ledger(g.turns, g.me, g.now), g);
     turns(g);
@@ -433,6 +443,7 @@ function curve(g: Game): void {
 
 function turns(g: Game): void {
     const list = $('turns');
+    const focused = list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset['turn'] : undefined;
     const part = (n: number, type: string, name: string): string => (Math.abs(n) >= 0.05 ? `<span class="${type}">${name} ${signed(n)}</span>` : '<span></span>');
     list.innerHTML = g.turns
         .map((t, i) => {
@@ -440,6 +451,8 @@ function turns(g: Game): void {
             return `<li><button type="button" data-turn="${i}" aria-pressed="${i === past}"><span class="n">${i + 1}</span><span>${t.player === g.me ? 'You' : 'It'}: ${what_happened(t, g.board)}</span>${flip ? part(luck(t), 'l', 'luck') : '<span></span>'}${part(-mistake(t), 'm', 'slip')}</button></li>`;
         })
         .join('');
+    // The list is new, and the keyboard goes on where it was.
+    if (focused) list.querySelector<HTMLElement>(`[data-turn="${focused}"]`)?.focus({ preventScroll: true });
     const at = list.querySelector<HTMLElement>('[aria-pressed="true"]')?.parentElement;
     list.scrollTop = at ? at.offsetTop - list.offsetTop - 90 : list.scrollHeight;
     $('back').hidden = past === undefined;
@@ -471,7 +484,10 @@ $('turns').onclick = (e) => {
     const at = (e.target as Element).closest<HTMLElement>('[data-turn]');
     if (at) review(Number(at.dataset['turn']) === past ? undefined : Number(at.dataset['turn']));
 };
-$('back').onclick = () => review(undefined);
+$('back').onclick = () => {
+    review(undefined);
+    $('turns').focus({ preventScroll: true }); // for this button is gone now
+};
 $('new').onclick = () => {
     begins = begins ? 0 : 1;
     void play();
@@ -483,8 +499,8 @@ $('hint').onclick = () => {
 $('auto').onclick = () => {
     auto = !auto;
     $('auto').setAttribute('aria-pressed', `${auto}`);
-    if (auto && choose && game.view) choose(game.view.best);
-    if (game.over) void play();
+    go_on();
+    if (auto && game.over) void play();
     else show();
 };
 for (const k of ['big', 'small'] as const) {

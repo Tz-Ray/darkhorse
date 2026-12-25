@@ -10,7 +10,7 @@ use mind::net::Net;
 use mind::search::Search;
 
 const POSITION: usize = 32 + PIECES + 2;
-/// In its thoughts the engine uses the solved endgames with so many pieces, and one more for the position that it is asked about.
+/// In its thoughts the engine uses the solved endgames with so many pieces, and with one more if the position that it is asked about has so many.
 const FEW: u32 = 3;
 
 /// What lasts from one question to the next
@@ -90,7 +90,8 @@ impl Desk {
 
     fn search(&mut self, p: &Position) -> Option<Search<'_>> {
         let pieces = p.strength(0) + p.strength(1);
-        let few = if p.hidden == 0 && pieces == FEW + 1 { pieces } else { FEW };
+        // It does not matter what is face down: a flip and the position after it have to be judged in the same way.
+        let few = if pieces == FEW + 1 { pieces } else { FEW };
         Some(Search::new(self.net.as_ref()?, &self.shape, Some((&self.tables, few))))
     }
 

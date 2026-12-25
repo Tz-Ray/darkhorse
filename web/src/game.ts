@@ -83,6 +83,8 @@ export interface Ledger {
 }
 
 export const points = (value: number): number => 50 + 50 * value;
+/** The points of both as they are shown: whole numbers that add up to 100 */
+export const shares = (mine: number): [number, number] => [Math.round(mine), 100 - Math.round(mine)];
 export const mistake = (t: Turn): number => 50 * Math.max(0, t.hope - t.worth);
 export const luck = (t: Turn): number => 50 * (t.given - t.worth);
 
