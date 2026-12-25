@@ -410,9 +410,10 @@ function reasons(l: Ledger, g: Game): void {
     ].join('');
     // The page allows no style in its markup, only from here.
     for (const at of $('ledger').querySelectorAll<HTMLElement>('[data-width]')) at.style.width = `${at.dataset['width']}%`;
+    const scale = 'Points for you: a win is 100, a draw 50, a loss 0.';
     $('note').textContent = g.exact
-        ? 'Points for you: a win is 100, a draw 50, a loss 0. This board is solved, so these numbers are exact.'
-        : `Points for you: a win is 100, a draw 50, a loss 0. On this board they are estimates of a network that looks at ${CARE.toLocaleString('en')} positions; “misjudged” is where it changed its mind.`;
+        ? `${scale} ${$('wait').hidden ? 'This board is solved, so these numbers are exact.' : 'The real numbers come when this board is solved.'}`
+        : `${scale} On this board they are estimates of a network that looks at ${CARE.toLocaleString('en')} positions; “misjudged” is where it changed its mind.`;
 }
 
 function curve(g: Game): void {

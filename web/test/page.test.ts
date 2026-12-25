@@ -106,6 +106,10 @@ test('the big board: squares open before the judge has spoken, and the keyboard 
     await until(`${TURNS} >= 2 && ${MY_TURN}`);
     assert.match(await get('String(document.activeElement.ariaLabel)'), /^e2, /);
 
+    // The frame around the chosen square is as bright on a square that nobody can use now.
+    const closed = `document.querySelector('.cell[aria-disabled="true"]')`;
+    if (await get(`Boolean(${closed})`)) assert.equal(await get(`(${closed}.focus(), getComputedStyle(${closed}).opacity)`), '1');
+
     // Look at the first turn again, and go back
     await get(`document.querySelector('[data-turn="0"]').focus()`);
     await enter();
@@ -121,6 +125,7 @@ test('the big board: squares open before the judge has spoken, and the keyboard 
 test('the small board: "Play for me" while it is being solved, and what is left of the game', { skip }, async () => {
     await open(`function ready() { small.click(); }`);
     await until(`wait.textContent.startsWith('Solving')`);
+    assert.match(await get('note.textContent'), /come when this board is solved/);
     await get('auto.click()');
     await until('wait.hidden', 600); // seconds, if the computer has nothing else to do
     await until(`/win|draw/.test(say.textContent)`);
@@ -128,6 +133,7 @@ test('the small board: "Play for me" while it is being solved, and what is left 
     assert.ok(turns > 2, `${turns}`);
     await get('auto.click()');
     assert.equal(await get(TURNS), turns, 'the game is still there');
+    assert.match(await get('note.textContent'), /these numbers are exact/);
     assert.match(await get('say.textContent'), /win|draw/);
 
     // 50 + 50/630 points for whoever begins, before the first turn and after it
