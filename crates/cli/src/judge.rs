@@ -14,7 +14,7 @@ pub fn judge(o: &Options) -> Result<(), Problem> {
     let (mut turns, mut wrong, mut given, mut off, mut results) = (0_u32, 0_u32, 0.0, 0.0, 0.0);
     let mut first = None;
     for i in 0..count {
-        let mut dice = Dice::new(seed + i);
+        let mut dice = Dice::of_game(seed, i);
         let mut p = start;
         let mut found = Vec::new();
         let mut mover = 1.0;

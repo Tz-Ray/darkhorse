@@ -29,7 +29,7 @@ pub fn spread<T: Send>(count: u64, threads: usize, work: impl Fn(u64) -> T + Syn
 /// Games between two, who begin equally often: 1 where the first one wins, and −1 where the second one does
 pub fn duels(one: &Player, two: &Player, shape: &Shape, start: &Position, count: u64, seed: u64, threads: usize) -> Vec<i32> {
     spread(count, threads, |i| {
-        let mut dice = Dice::new(seed + i);
+        let mut dice = Dice::of_game(seed, i);
         if i % 2 == 0 { duel(one, two, shape, start, &mut dice) } else { -duel(two, one, shape, start, &mut dice) }
     })
 }
@@ -190,5 +190,21 @@ mod tests {
         let [now, old] = [&net, &before].map(|net| Player { net, look: 0 });
         let won: i32 = duels(&now, &old, &shape, &start, 1000, 0, 2).iter().sum();
         assert!(won > 200, "{won} of 1000, {errors:?}");
+
+        // Both begin equally often, and matches with other seeds have no game in common.
+        let results = duels(&now, &old, &shape, &start, 40, 1, 1);
+        for i in 0..40 {
+            let mut dice = Dice::of_game(1, i);
+            let result = if i % 2 == 0 { duel(&now, &old, &shape, &start, &mut dice) } else { -duel(&old, &now, &shape, &start, &mut dice) };
+            assert_eq!(results[i as usize], result, "game {i}");
+        }
+    }
+
+    #[test]
+    fn seeds_share_no_game() {
+        let first = |seed, game| Dice::of_game(seed, game).bits();
+        let mut seen = std::collections::HashSet::new();
+        assert!((0..5).all(|seed| (0..1000).all(|game| seen.insert(first(seed, game)))));
+        assert_eq!(first(1, 7), Dice::new(8).bits(), "the results in README.md were played with these");
     }
 }

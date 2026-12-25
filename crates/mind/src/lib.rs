@@ -15,6 +15,11 @@ impl Dice {
         Dice(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x1234_5678_9abc_def1)
     }
 
+    /// For one game of a match. With another seed all games are others: each seed has a billion of its own, and those of seed 1 begin at 1.
+    pub fn of_game(seed: u64, game: u64) -> Dice {
+        Dice::new(seed.wrapping_sub(1).wrapping_mul(1_000_000_000).wrapping_add(1 + game))
+    }
+
     pub fn bits(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.0;

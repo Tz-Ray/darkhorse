@@ -136,7 +136,7 @@ fn games(o: &Options) -> Result<(), Problem> {
     let out: String = o.get("out", String::new())?;
     let all = spread(count, threads, |i| {
         let mut lessons: Vec<Lesson> = Vec::new();
-        play(&net, &shape, &start, &plan, &mut Dice::new(seed + i), &mut lessons);
+        play(&net, &shape, &start, &plan, &mut Dice::of_game(seed, i), &mut lessons);
         let mut bytes = Vec::new();
         lessons.iter().for_each(|lesson| lesson.write(&mut bytes));
         bytes
