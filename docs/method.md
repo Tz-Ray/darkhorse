@@ -9,7 +9,8 @@ The rules differ from place to place. These are used here:
   the general, and the general cannot capture soldiers.
 - A cannon captures only by a jump over exactly one piece, face up or face down, in a straight line. Then it takes anything that is face up.
 - Whoever cannot move loses.
-- After 40 turns without a capture or a flip the game is a draw. I found no agreed number, so this one is mine.
+- After 40 turns without a capture or a flip the game is a draw. I found no agreed number, so this one is mine. If whoever is next cannot move,
+  that comes first and is a loss.
 
 `crates/banqi/tests/again.rs` contains the rules a second time, written as plainly as possible and without looking at speed. Random games
 have to go the same way in both.

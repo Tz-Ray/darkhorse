@@ -1,7 +1,7 @@
 //! Games of a network against itself, and what can be learned from them
 
 use crate::Dice;
-use crate::look::{self, LIMIT};
+use crate::look;
 use crate::net::Net;
 use crate::search::Search;
 use banqi::{Move, PIECES, Position, Shape};
@@ -82,11 +82,11 @@ pub fn play(net: &Net, shape: &Shape, start: &Position, plan: &Plan, dice: &mut 
     // What the network thought of each position after having looked one move ahead
     let mut thoughts: Vec<f32> = Vec::new();
     let end = loop {
-        if p.quiet >= LIMIT {
-            break 0.0;
+        if let Some(end) = look::end(shape, &p) {
+            break end;
         }
         look::moves(net, shape, &p, &sums, &mut found);
-        let Some(best) = found.iter().map(|(_, worth)| *worth).max_by(f32::total_cmp) else { break -1.0 };
+        let best = found.iter().map(|(_, worth)| *worth).max_by(f32::total_cmp).expect("it is not stuck");
         // Before the first flip there is nothing to learn: nobody has a colour.
         if p.turn != banqi::NOBODY {
             lessons.push(Lesson { position: p, worth: 0.0 });
@@ -138,11 +138,8 @@ pub fn duel(first: &Player, second: &Player, shape: &Shape, start: &Position, di
     let mut minds = players.map(|player| (player.look > 0).then(|| Search::new(player.net, shape, None)));
     for turn in 0.. {
         let me = turn % 2;
-        if p.quiet >= LIMIT {
-            return 0;
-        }
-        if p.stuck(shape) {
-            return if me == 0 { -1 } else { 1 };
+        if let Some(end) = look::end(shape, &p) {
+            return if me == 0 { end as i32 } else { -end as i32 };
         }
         // At the very beginning, all squares are nearly the same.
         let m = match &mut minds[me] {
@@ -159,7 +156,7 @@ pub fn duel(first: &Player, second: &Player, shape: &Shape, start: &Position, di
             p.go(m);
         }
     }
-    unreachable!("a game ends after {LIMIT} quiet turns")
+    unreachable!("a game ends after {} quiet turns", look::LIMIT)
 }
 
 #[cfg(test)]
@@ -180,6 +177,35 @@ mod tests {
         let mut bytes = Vec::new();
         lessons[0].write(&mut bytes);
         assert_eq!(bytes.len(), RECORD);
+
+        // With less trust, a lesson is also what the network thought a turn later, seen from the other side.
+        lessons.clear();
+        play(&net, &shape, &Position::full(), &Plan { heat: 0.1, strange: 0.0, trust: 0.8 }, &mut dice, &mut lessons);
+        assert!(lessons.len() > 40);
+        let mut found = Vec::new();
+        for pair in lessons.windows(2) {
+            let next = &pair[1].position;
+            look::moves(&net, &shape, next, &net.sums(next), &mut found);
+            let thought = found.iter().map(|(_, worth)| *worth).fold(f32::MIN, f32::max);
+            assert!((pair[0].worth + 0.8 * pair[1].worth + 0.2 * thought).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn who_is_stuck_after_the_last_turn_has_lost() {
+        // Three squares in a row. All that the red advisor can do is step next to the black soldier, which then cannot move.
+        let (shape, net) = (Shape::new(1, 3), Net::random(3, 1));
+        let mut board = [banqi::EMPTY; 32];
+        (board[0], board[2]) = (7, 5);
+        let mut p = Position::set_up(board, [0; PIECES], 0);
+        p.quiet = look::LIMIT - 1;
+        let (player, mut dice, mut lessons) = (Player { net: &net, look: 0 }, Dice::new(1), Vec::new());
+        assert_eq!(duel(&player, &player, &shape, &p, &mut dice), 1);
+        play(&net, &shape, &p, &Plan { heat: 0.0, strange: 0.0, trust: 1.0 }, &mut dice, &mut lessons);
+        assert_eq!(lessons.iter().map(|lesson| lesson.worth).collect::<Vec<_>>(), [1.0]);
+        // With one more turn gone the game is over before that step.
+        p.quiet += 1;
+        assert_eq!(duel(&player, &player, &shape, &p, &mut dice), 0);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 export const EMPTY = 14;
 export const HIDDEN = 15;
-/** After so many turns without a capture or a flip, the game is a draw. */
+/** After so many turns without a capture or a flip, the game is a draw, unless the next one cannot move. */
 export const LIMIT = 40;
 
 /** 32 squares, how many of each of the 14 pieces are face down, whose turn it is (2 before the first flip), and the quiet turns */

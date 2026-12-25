@@ -4,8 +4,13 @@ use crate::Dice;
 use crate::net::{Net, Sums};
 use banqi::{Move, Position, Shape};
 
-/// After so many turns without a capture or a flip, the game is a draw.
+/// After so many turns without a capture or a flip, the game is a draw, unless the next one cannot move.
 pub const LIMIT: u8 = 40;
+
+/// How the game has ended for the one whose turn it is, if it has. Who cannot move has lost, even if the turns are over as well.
+pub fn end(shape: &Shape, p: &Position) -> Option<f32> {
+    if p.stuck(shape) { Some(-1.0) } else { (p.quiet >= LIMIT).then_some(0.0) }
+}
 
 /// A piece as chance would turn it over
 pub fn draw(p: &Position, dice: &mut Dice) -> u8 {
@@ -21,13 +26,7 @@ pub fn draw(p: &Position, dice: &mut Dice) -> u8 {
 
 /// What a position is worth to the one whose turn it is
 pub fn worth(net: &Net, shape: &Shape, p: &Position, sums: &Sums) -> f32 {
-    if p.hidden == 0 && p.stuck(shape) {
-        -1.0
-    } else if p.quiet >= LIMIT {
-        0.0
-    } else {
-        net.guess(sums, p.turn)
-    }
+    end(shape, p).unwrap_or_else(|| net.guess(sums, p.turn))
 }
 
 /// Every move and what it is worth to the one who makes it. For a flip, that is the mean over all pieces that can turn up.

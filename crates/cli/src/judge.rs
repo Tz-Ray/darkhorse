@@ -4,7 +4,7 @@ use crate::{Options, Problem};
 use banqi::{NOBODY, Position};
 use exact::small::{Solver, factorial};
 use mind::Dice;
-use mind::look::{self, LIMIT};
+use mind::look;
 
 pub fn judge(o: &Options) -> Result<(), Problem> {
     let shape = o.shape()?;
@@ -19,15 +19,13 @@ pub fn judge(o: &Options) -> Result<(), Problem> {
         let mut found = Vec::new();
         let mut mover = 1.0;
         loop {
-            if p.quiet >= LIMIT {
+            if let Some(end) = look::end(&shape, &p) {
+                results += mover * f64::from(end);
                 break;
             }
             let sums = net.sums(&p);
             look::moves(&net, &shape, &p, &sums, &mut found);
-            let Some((m, thought)) = found.iter().copied().max_by(|a, b| a.1.total_cmp(&b.1)) else {
-                results -= mover;
-                break;
-            };
+            let (m, thought) = found.iter().copied().max_by(|a, b| a.1.total_cmp(&b.1)).expect("it is not stuck");
             let whole = f64::from(factorial(p.hidden.count_ones()));
             let mut truth = |p: &Position, m: banqi::Move| {
                 if m.is_flip() {

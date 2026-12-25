@@ -166,12 +166,9 @@ impl<'a> Search<'a> {
         if let Some(end) = self.end(p) {
             return end;
         }
-        if depth <= 0 {
+        if depth <= 0 || p.quiet >= LIMIT {
             self.looked += 1;
             return worth(self.net, self.shape, p, sums);
-        }
-        if p.quiet >= LIMIT {
-            return 0.0;
         }
         let key = key(p);
         let slot = (key >> 48) as usize;
@@ -255,7 +252,7 @@ impl<'a> Search<'a> {
         most
     }
 
-    /// What the network thinks of a flip
+    /// What a flip is worth to the network, or to the solved endgames if one of them turns up
     fn turned(&mut self, p: &Position, sums: &Sums, square: u8) -> f32 {
         let mut sum = 0.0;
         for piece in 0..PIECES as u8 {
@@ -264,7 +261,8 @@ impl<'a> Search<'a> {
                 let mut next = *p;
                 next.turn_over(square, piece);
                 self.looked += 1;
-                sum -= f32::from(left) * worth(self.net, self.shape, &next, &self.net.turned(sums, p, square, piece));
+                let known = self.end(&next);
+                sum -= f32::from(left) * known.unwrap_or_else(|| worth(self.net, self.shape, &next, &self.net.turned(sums, p, square, piece)));
             }
         }
         LATER * sum / p.hidden.count_ones() as f32
@@ -292,6 +290,9 @@ mod tests {
 
     /// The same without leaving anything out, straight from the description
     fn plain(s: &Search, p: &Position, depth: i32) -> f32 {
+        if let Some(end) = s.end(p) {
+            return end;
+        }
         let sums = s.net.sums(p);
         if depth <= 0 || p.quiet >= LIMIT || p.moves(s.shape).is_empty() {
             return worth(s.net, s.shape, p, &sums);
@@ -363,5 +364,55 @@ mod tests {
             }
         }
         assert!(seen > 80, "{seen}");
+    }
+
+    #[test]
+    fn endgames_and_the_clock() {
+        let shape = Shape::new(3, 3);
+        let mut net = Net::random(9, 4);
+        net.parts()[0].iter_mut().for_each(|n| *n *= 6.0);
+        let tables = Tables::new(shape.clone());
+        let start = Position::new(std::array::from_fn(|p| [1, 5, 6, 7, 8, 13].contains(&p).into()));
+        let mut dice = Dice::new(3);
+        let mut solved = 0;
+        for i in 0..3000 {
+            let mut p = crate::school::strange(&start, &shape, &mut dice);
+            // Half of them with few turns left, or none
+            p.quiet = if i % 2 == 0 { 0 } else { LIMIT - 6 + dice.below(7) as u8 };
+            for few in [None, Some((&tables, 3))] {
+                let mut s = Search::new(&net, &shape, few);
+                for depth in 1..=3 {
+                    let (a, b) = (s.stand(&p, depth), plain(&s, &p, depth));
+                    assert!((a - b).abs() < 1e-4, "{a} {b} at depth {depth}: {p:?}");
+                }
+            }
+            // The plain sum asks the search how an endgame ends. The tables themselves say who wins.
+            if p.hidden == 0 && p.quiet == 0 && p.strength(0) + p.strength(1) <= 3 {
+                let value = Search::new(&net, &shape, Some((&tables, 3))).stand(&p, 1);
+                match tables.end(&p) {
+                    End::Win(_) => assert!(value > 0.4, "{value}: {p:?}"),
+                    End::Loss(_) => assert!(value < -0.4, "{value}: {p:?}"),
+                    End::Draw => assert_eq!(value, 0.0, "{p:?}"),
+                }
+                solved += 1;
+            }
+        }
+        assert!(solved > 100, "{solved}");
+    }
+
+    #[test]
+    fn who_is_stuck_after_the_last_turn_has_lost() {
+        // On the last quiet turn a red cannon shuts in the black soldier in the corner.
+        let shape = Shape::new(3, 3);
+        let (net, tables) = (Net::random(9, 4), Tables::new(shape.clone()));
+        let mut board = [EMPTY; 32];
+        (board[0], board[1], board[6]) = (7, 1, 1);
+        let mut p = Position::set_up(board, [0; PIECES], 0);
+        p.quiet = LIMIT - 1;
+        for depth in 1..=4 {
+            for few in [None, Some((&tables, 3))] {
+                assert_eq!(Search::new(&net, &shape, few).worth(&p, Move { from: 6, to: 3 }, depth), LATER, "at depth {depth}");
+            }
+        }
     }
 }
